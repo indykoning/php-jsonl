@@ -32,7 +32,8 @@ class Jsonl
     public static function decode(
         Traversable|array|string $jsonl,
         ?bool $associative = null,
-        int $depth = 512
+        int $depth = 512,
+        int $flags = JSON_THROW_ON_ERROR
     ): Generator {
         if (is_string($jsonl)) {
             $jsonl = explode("\n", $jsonl);
@@ -43,11 +44,16 @@ class Jsonl
                 continue;
             }
 
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+
             yield json_decode(
-                trim($line),
+                $line,
                 $associative,
                 $depth,
-                JSON_THROW_ON_ERROR
+                $flags
             );
         }
     }
@@ -65,14 +71,15 @@ class Jsonl
     public static function decodeFromResource(
         $resource,
         ?bool $associative = null,
-        int $depth = 512
+        int $depth = 512,
+        int $flags = JSON_THROW_ON_ERROR
     ): Generator {
         if (!is_resource($resource)) {
             throw new InvalidArgumentException('decodeFromResource expects a resource "' . gettype($resource) . '" was passed');
         }
 
         while (($line = fgets($resource)) !== false) {
-            foreach (static::decode($line, $associative, $depth) as $item) {
+            foreach (static::decode($line, $associative, $depth, $flags) as $item) {
                 yield $item;
             }
         }
